@@ -37,10 +37,12 @@ public class GameTrak {
     fun GameTrak(int device) { GameTrak(device, .032); }
 
     fun GameTrak(int device, float deadzone) {
-        if (!trak.openJoystick(device))
-            me.exit();
-        <<< "joystick '" + trak.name() + "' ready", "" >>>;
         deadzone => this.deadzone;
+        if (!trak.openJoystick(device)) {
+            <<< "GameTrak: no joystick found, falling back to keyboard-only input" >>>;
+            return;
+        }
+        <<< "joystick '" + trak.name() + "' ready", "" >>>;
         spork ~ update();
     }
 

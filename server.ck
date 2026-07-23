@@ -12,9 +12,8 @@
 GWindow.title("weave");
 // GWindow.windowed(1280, 960);
 // GWindow.center();
-GWindow.fullscreen();
-
-GWindow.mouseMode(GWindow.MOUSE_DISABLED);
+// GWindow.fullscreen();
+// GWindow.mouseMode(GWindow.MOUSE_DISABLED);
 
 GG.bloom(true);
 GG.bloomPass().intensity(0.5);
@@ -41,6 +40,7 @@ OscMsg msg;
 // create an address in the receiver, expect an int and a float
 oin.addAddress("/client/addline");
 oin.addAddress("/client/linepos");
+oin.addAddress("/client/cutrequest");
 
 // OscOut multicast
 // multicast address sends to all machines on local network
@@ -214,6 +214,14 @@ fun void clientListener() {
                 if (size > 0) {
                     // lines.updatePositions(id, direction, pos);
                 }
+            } else if (msg.address == "/client/cutrequest") {
+                msg.getInt(0) => int id;
+                // Wekinator gesture backup for the GameTrak cut: same as
+                // cutSpeedHandler, direction isn't known so pick randomly
+                Math.random2(0, 1) => int direction;
+                cutLine(direction);
+                (step + 1) % 8 => step;
+                <<< "cutting via wek request from client", id >>>;
             }
         }
     }
@@ -261,7 +269,7 @@ fun void changeStage() {
         1 => randomRot;
         0 => scroll;
         // change chord with huge pitch bend
-        (step + 1) % 8 => step;
+        (step + 1) % 6 => step;
         // temporarily remove all the segments
         // lines.clearSegs();
         lines.rotatingTheme();
@@ -323,7 +331,7 @@ spork ~ cutSpeedHandler();
 
 fun void cutLine(int direction) {
     // randomly cut up to three lines
-    lines.cutRandomLines(3, direction);
+    lines.cutRandomLines(2, direction);
 }
 
 // seems unneeded

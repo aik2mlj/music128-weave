@@ -14,7 +14,7 @@ public class Thread {
 
     dy.limit();
     // compensate for the limiter's gain reduction
-    2 => dy.gain;
+    1 => dy.gain;
 
     lpf.set(800, 1);
     rev.gain(0.5);

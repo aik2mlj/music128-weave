@@ -6,7 +6,7 @@ public class ThreadCut {
 
     dy.limit();
     // compensate for the limiter's gain reduction
-    2 => dy.gain;
+    1 => dy.gain;
 
     fun void cut(int inputNote) {
         karpRev.gain(0.5);

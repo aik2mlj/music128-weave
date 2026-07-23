@@ -4,16 +4,25 @@
 @import "sounds/scales.ck"
 @import "lib/gametrak.ck"
 @import "lib/global.ck"
+@import "lib/oscToWek.ck"
+@import "lib/oscBack.ck"
 @import "lib/meshlines.ck"
 @import "lib/lib.ck"
 @import "sounds/thread.ck"
 @import "sounds/thread_cut.ck"
+
+// chuck client.ck:5:localhost & chuck server.ck:localhost
+
 
 Chords chords;
 Scales scales;
 
 // Globals
 Global.gt @=> GameTrak @gt;
+
+// Wekinator-driven gesture backup, for when GameTrak isn't available
+OscToWek oscToWek;
+OscBack oscBack;
 
 // one person can weave up to six threads (one hemi)
 12 => int CHANNELS;
@@ -235,11 +244,7 @@ fun void serverListener() {
                     else if (step == 4)
                         chordChanger(chords.a_add4, randomRot);
                     else if (step == 5)
-                        chordChanger(chords.bflat_9sus4, randomRot);
-                    else if (step == 6)
                         chordChanger(chords.chordInverter(chords.bflat_9sus4, 2, 0), randomRot);
-                    else if (step == 7)
-                        chordChanger(chords.chordInverter(chords.bflat_9sus4, 1, 0), randomRot);
                     step => STEP;
                 }
             } else if (msg.address == "/server/segs") {
@@ -637,6 +642,40 @@ fun void keyboardHandler() {
     }
 }
 spork ~ keyboardHandler();
+
+// Wekinator gesture backup: param 0 -> draw horizontal, param 1 -> draw
+// vertical, param 2 -> request a cut (cutting only happens on the server)
+fun void wekHandler() {
+    while (true) {
+        oscBack.onTrigger => now;
+        // capture now, in case another trigger overwrites triggerIdx during the wait below
+        oscBack.triggerIdx => int idx;
+
+        // hold briefly before actually drawing/adding sound
+        300::ms => now;
+
+        if (idx == 0) {
+            // fake a thread pos
+            Math.randomf() * 2 - 1 => gt.axis[1];
+            addThread(0);
+        } else if (idx == 1) {
+            // fake a thread pos
+            Math.randomf() * 2 - 1 => gt.axis[4];
+            addThread(1);
+        } else if (idx == 2) {
+            sendCutRequest();
+        }
+    }
+}
+spork ~ wekHandler();
+
+fun void sendCutRequest() {
+    // ask the server to cut, same as a GameTrak-triggered cut, since only
+    // the server owns the Lines / cutting logic
+    xmit.start("/client/cutrequest");
+    ID => xmit.add;
+    xmit.send();
+}
 
 fun void print() {
     while (true) {
